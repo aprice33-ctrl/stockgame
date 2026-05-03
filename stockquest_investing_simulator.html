@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StockQuest Simulator: Chapter 8 Investing Game</title>
+<style>
+:root{
+  --bg:#f6f9ff; --ink:#102033; --muted:#64748b; --panel:#fff; --line:#dbe7f3;
+  --blue:#2563eb; --blue2:#dbeafe; --green:#059669; --green2:#d1fae5;
+  --yellow:#b7791f; --yellow2:#fef3c7; --red:#dc2626; --red2:#fee2e2;
+  --purple:#7c3aed; --purple2:#ede9fe; --shadow:0 20px 55px rgba(37,99,235,.11);
+  --radius:24px;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:radial-gradient(circle at 0 0,#dbeafe,transparent 28%),radial-gradient(circle at 90% 0,#ede9fe,transparent 25%),var(--bg);
+  color:var(--ink);
+}
+.wrap{max-width:1320px;margin:0 auto}
+header{padding:28px 20px 14px}
+.hero{
+  background:linear-gradient(135deg,#0f172a,#1e3a8a 62%,#7c3aed);
+  color:white;border-radius:34px;padding:32px;box-shadow:var(--shadow);position:relative;overflow:hidden
+}
+.hero:after{content:"📈";position:absolute;right:28px;top:10px;font-size:150px;opacity:.10;transform:rotate(10deg)}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);font-size:13px;font-weight:850;color:#dbeafe}
+h1{font-size:clamp(32px,6vw,68px);line-height:.96;letter-spacing:-.055em;margin:14px 0 10px;max-width:850px}
+.hero p{max-width:860px;color:#dbeafe;font-size:18px;line-height:1.55;margin:0}
+main{padding:8px 20px 42px}
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:16px}
+.card{background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.stat small{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:900}
+.stat strong{display:block;font-size:27px;margin-top:5px}
+.goodText{color:var(--green)}.badText{color:var(--red)}
+button{
+  border:0;border-radius:15px;background:var(--blue);color:white;padding:11px 15px;font-weight:900;cursor:pointer;
+  box-shadow:0 10px 24px rgba(37,99,235,.16);transition:.15s transform ease,.15s filter ease
+}
+button:hover{transform:translateY(-1px);filter:brightness(1.05)}
+button.secondary{background:#e2e8f0;color:#102033;box-shadow:none}
+button.green{background:var(--green)} button.red{background:var(--red)} button.purple{background:var(--purple)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.simGrid{grid-template-columns:1.1fr .9fr;margin-top:16px;align-items:start}
+.sectionTitle{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px}
+h2{font-size:28px;margin:0;letter-spacing:-.035em}
+.sub{color:var(--muted);line-height:1.5;margin:4px 0 0}
+.controls{display:flex;gap:10px;flex-wrap:wrap}
+.market{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.stock{
+  border:1px solid var(--line);border-radius:22px;background:white;padding:16px;cursor:pointer;transition:.15s;position:relative;overflow:hidden
+}
+.stock:hover{border-color:#93c5fd;transform:translateY(-2px)}
+.stock.selected{border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+.stockHead{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.ticker{font-size:22px;font-weight:1000}
+.company{font-size:13px;color:var(--muted);margin-top:2px}
+.price{font-size:24px;font-weight:1000;text-align:right}
+.change{font-size:13px;font-weight:900;text-align:right}
+.pill{display:inline-flex;border-radius:999px;padding:5px 9px;font-size:12px;font-weight:900;white-space:nowrap}
+.blue{background:var(--blue2);color:#1d4ed8}.greenP{background:var(--green2);color:#047857}.yellow{background:var(--yellow2);color:#92400e}.redP{background:var(--red2);color:#991b1b}.purpleP{background:var(--purple2);color:#6d28d9}.gray{background:#f1f5f9;color:#475569}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.meta div{background:#f8fafc;border:1px solid #eef2f7;border-radius:14px;padding:9px}
+.meta small{display:block;color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.06em;font-weight:900}
+.meta strong{font-size:14px}
+.chart{height:70px;margin-top:12px;background:linear-gradient(180deg,#f8fafc,#fff);border:1px solid #eef2f7;border-radius:16px;overflow:hidden}
+svg{width:100%;height:100%}
+.tradePanel{position:sticky;top:14px}
+.selectedBox{background:linear-gradient(135deg,#eff6ff,#f5f3ff);border:1px solid #bfdbfe;border-radius:20px;padding:16px;margin-top:12px}
+.tradeGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#64748b;font-weight:900;margin-bottom:6px}
+input,select{width:100%;border:1px solid var(--line);border-radius:14px;padding:11px;font:inherit;background:white}
+input:focus,select:focus{outline:none;border-color:#93c5fd;box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+.holdings table,.log table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:#64748b;font-size:12px;text-transform:uppercase;letter-spacing:.07em;padding:10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid #eef2f7}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.lesson{margin-top:14px;background:#0f172a;color:#fff;border-radius:20px;padding:16px;line-height:1.55}
+.lesson strong{color:#bfdbfe}
+.eventBox{margin-top:14px;border-radius:20px;padding:16px;border:1px solid var(--line);background:#fff}
+.eventBox h3{margin:0 0 6px}
+.eventBox p{margin:0;color:#425466;line-height:1.55}
+.log{margin-top:16px;max-height:280px;overflow:auto}
+.progressOuter{height:13px;background:#e6eef8;border-radius:999px;overflow:hidden;margin-top:10px}
+.progressInner{height:100%;background:linear-gradient(90deg,#22c55e,#2563eb,#7c3aed);width:0%;transition:.3s;border-radius:999px}
+.explainGrid{grid-template-columns:repeat(3,1fr);margin-top:16px}
+.explainGrid p{color:#425466;line-height:1.58;font-size:14px}
+.quizArea{margin-top:16px}
+.option{width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none;margin-top:9px}
+.option.correct{background:var(--green2);color:#065f46;border-color:#34d399}.option.wrong{background:var(--red2);color:#991b1b;border-color:#fca5a5}
+.confetti{position:fixed;width:10px;height:10px;top:-20px;animation:fall 1.8s linear forwards;z-index:20;border-radius:3px}
+@keyframes fall{to{transform:translateY(105vh) rotate(650deg);opacity:.1}}
+@media(max-width:1050px){
+  .stats,.simGrid,.market,.explainGrid{grid-template-columns:1fr}
+  .tradePanel{position:static}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hero">
+    <div class="badge">🎮 Interactive Investing Simulation • Chapter 8 Stock Valuation</div>
+    <h1>StockQuest Simulator</h1>
+    <p>
+      Build a portfolio with fictional stocks, watch capital gains and losses change in real time, collect dividends, and learn why valuation matters before buying.
+    </p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="grid stats">
+    <div class="card stat"><small>Game Day</small><strong id="day">1</strong></div>
+    <div class="card stat"><small>Cash</small><strong id="cash">$10,000</strong></div>
+    <div class="card stat"><small>Portfolio Value</small><strong id="portfolio">$10,000</strong></div>
+    <div class="card stat"><small>Total Gain/Loss</small><strong id="gain">$0</strong></div>
+    <div class="card stat">
+      <small>Valuation Skill</small><strong id="skillText">0%</strong>
+      <div class="progressOuter"><div class="progressInner" id="skillBar"></div></div>
+    </div>
+  </section>
+
+  <section class="grid simGrid">
+    <div class="card">
+      <div class="sectionTitle">
+        <div>
+          <h2>Market Board</h2>
+          <p class="sub">Select a stock, study its valuation, then buy or sell. Prices move every market day.</p>
+        </div>
+        <div class="controls">
+          <button onclick="nextDay()">Next Market Day</button>
+          <button class="purple" onclick="autoPlay()">Auto Play</button>
+          <button class="secondary" onclick="resetGame()">Reset</button>
+        </div>
+      </div>
+      <div class="market" id="market"></div>
+      <div class="eventBox" id="eventBox">
+        <h3>Market News</h3>
+        <p>Welcome! Pick a stock to begin. Your goal is not just to make money — it is to learn how valuation and risk affect investment decisions.</p>
+      </div>
+    </div>
+
+    <aside class="card tradePanel">
+      <h2>Trading Desk</h2>
+      <p class="sub">Use valuation clues before buying. A cheap-looking stock is not always good, and an expensive-looking stock is not always bad.</p>
+      <div class="selectedBox" id="selectedBox">
+        <strong>No stock selected</strong>
+        <p class="sub">Click a stock on the market board.</p>
+      </div>
+      <div class="tradeGrid">
+        <div>
+          <label>Shares</label>
+          <input id="shares" type="number" value="10" min="1" step="1">
+        </div>
+        <div>
+          <label>Action</label>
+          <select id="action">
+            <option value="buy">Buy</option>
+            <option value="sell">Sell</option>
+          </select>
+        </div>
+      </div>
+      <div class="controls" style="margin-top:12px">
+        <button class="green" onclick="trade()">Submit Trade</button>
+        <button class="secondary" onclick="explainSelected()">Explain Valuation</button>
+      </div>
+      <div class="lesson" id="lesson">
+        <strong>Chapter 8 reminder:</strong> Stockholders can receive cash through dividends and by selling shares. Valuation asks: “What are those future cash flows worth today?”
+      </div>
+    </aside>
+  </section>
+
+  <section class="grid simGrid">
+    <div class="card holdings">
+      <h2>Your Holdings</h2>
+      <p class="sub">This updates every time prices move, so you can see capital gains/losses in real time.</p>
+      <table>
+        <thead><tr><th>Stock</th><th class="num">Shares</th><th class="num">Avg Cost</th><th class="num">Price</th><th class="num">Value</th><th class="num">Gain/Loss</th></tr></thead>
+        <tbody id="holdings"><tr><td colspan="6">No holdings yet.</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card log">
+      <h2>Game Log</h2>
+      <table>
+        <tbody id="log"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="grid explainGrid">
+    <div class="card">
+      <h2>Dividends</h2>
+      <p>Some companies pay dividends, which are cash payments to shareholders. In Chapter 8, stock value is tied to the present value of expected future dividends.</p>
+    </div>
+    <div class="card">
+      <h2>P/E Benchmarks</h2>
+      <p>P/E compares stock price to earnings. If the P/E is far above a benchmark, the market may be pricing in growth. If it is below, it may be undervalued or risky.</p>
+    </div>
+    <div class="card">
+      <h2>Risk & Net Worth</h2>
+      <p>A risky stock can grow wealth quickly, but it can also lower your net worth quickly. Position size matters as much as picking the stock.</p>
+    </div>
+  </section>
+
+  <section class="card quizArea">
+    <h2>Mini Challenge</h2>
+    <p class="sub">Answer to earn extra valuation skill.</p>
+    <div id="quizQuestion"></div>
+  </section>
+</main>
+
+<script>
+const initialStocks = [
+  {
+    symbol:"SNACK", name:"SnackCo Foods", type:"Dividend Common Stock", price:50, start:50,
+    dividend:0.30, pe:18, benchmark:22, growth:2, volatility:0.018, risk:"Conservative",
+    description:"A steady food company that pays regular dividends."
+  },
+  {
+    symbol:"ROBO", name:"RoboFuture AI", type:"Growth Common Stock", price:42, start:42,
+    dividend:0, pe:58, benchmark:30, growth:7, volatility:0.055, risk:"Aggressive",
+    description:"A fast-growing company that reinvests earnings instead of paying dividends."
+  },
+  {
+    symbol:"BANK", name:"MetroBank", type:"Cyclical Common Stock", price:35, start:35,
+    dividend:0.18, pe:11, benchmark:13, growth:3, volatility:0.032, risk:"Moderate",
+    description:"A bank whose profits can rise or fall with the economy."
+  },
+  {
+    symbol:"PREF", name:"Utility Preferred", type:"Preferred Stock", price:25, start:25,
+    dividend:0.22, pe:null, benchmark:null, growth:0, volatility:0.012, risk:"Income-Focused",
+    description:"A preferred share with dividend priority but limited upside."
+  },
+  {
+    symbol:"CLOUD", name:"CloudBox Systems", type:"No-Dividend Growth Stock", price:68, start:68,
+    dividend:0, pe:36, benchmark:28, growth:5, volatility:0.041, risk:"Growth-Oriented",
+    description:"A tech company with no dividend; investors care mostly about future growth."
+  },
+  {
+    symbol:"SOLAR", name:"SolarSpark Energy", type:"Speculative Common Stock", price:19, start:19,
+    dividend:0, pe:80, benchmark:25, growth:9, volatility:0.075, risk:"Speculative",
+    description:"A high-risk company with big possible upside and big possible downside."
+  }
+];
+
+let game = {
+  day:1,
+  cash:10000,
+  stocks: JSON.parse(JSON.stringify(initialStocks)).map(s=>({...s, history:[s.price], lastChange:0})),
+  holdings:{},
+  selected:"SNACK",
+  skill:0,
+  auto:null,
+  log:[]
+};
+
+const events = [
+  {text:"Consumers bought more everyday products. Defensive companies look steady today.", effects:{SNACK:0.025, ROBO:-0.01, BANK:0, PREF:0.004, CLOUD:-0.005, SOLAR:-0.015}},
+  {text:"Interest-rate worries hit growth stocks. High P/E companies are under pressure.", effects:{SNACK:0.004, ROBO:-0.065, BANK:-0.02, PREF:0.008, CLOUD:-0.045, SOLAR:-0.075}},
+  {text:"A strong innovation report boosts growth expectations.", effects:{SNACK:-0.004, ROBO:0.08, BANK:0.008, PREF:0, CLOUD:0.055, SOLAR:0.105}},
+  {text:"A mild recession scare makes investors prefer safer cash flows.", effects:{SNACK:0.016, ROBO:-0.048, BANK:-0.05, PREF:0.012, CLOUD:-0.03, SOLAR:-0.08}},
+  {text:"Bank earnings came in better than expected.", effects:{SNACK:0, ROBO:0.008, BANK:0.065, PREF:0.003, CLOUD:0.006, SOLAR:0.015}},
+  {text:"Speculative stocks are swinging wildly after market rumors.", effects:{SNACK:0.002, ROBO:0.025, BANK:-0.002, PREF:0, CLOUD:0.018, SOLAR:Math.random() > .5 ? 0.18 : -0.18}},
+  {text:"Dividend-focused investors moved into income stocks.", effects:{SNACK:0.018, ROBO:-0.006, BANK:0.01, PREF:0.018, CLOUD:-0.004, SOLAR:-0.01}},
+];
+
+const quizzes = [
+  {
+    q:"A stock pays no dividend. Can it still have value?",
+    a:["No, stocks without dividends are always worth zero.","Yes, if investors expect future growth or future cash flows.","Only if it is preferred stock."],
+    correct:1,
+    why:"Correct. Chapter 8 explains that zero-dividend firms can still have value because investors expect future growth."
+  },
+  {
+    q:"A company’s P/E is much higher than its benchmark. What does that usually mean?",
+    a:["Investors are paying more per dollar of earnings, often because they expect growth.","The company is guaranteed to be a better investment.","The company has no risk."],
+    correct:0,
+    why:"Correct. A high P/E may reflect growth expectations, but it can also create valuation risk."
+  },
+  {
+    q:"Which investor might prefer preferred stock?",
+    a:["Someone who mainly wants voting control.","Someone who wants dividend priority over common stock.","Someone who wants no income and maximum voting rights."],
+    correct:1,
+    why:"Correct. Preferred stock generally has dividend priority but usually limited voting rights."
+  }
+];
+
+function fmt(n){return n.toLocaleString(undefined,{style:"currency",currency:"USD",maximumFractionDigits:2})}
+function pct(n){return `${n>=0?"+":""}${(n*100).toFixed(2)}%`}
+function stock(sym){return game.stocks.find(s=>s.symbol===sym)}
+function totalValue(){
+  return game.cash + Object.entries(game.holdings).reduce((sum,[sym,h])=>sum + h.shares*stock(sym).price,0);
+}
+function totalCost(){
+  return 10000;
+}
+function valuationSignal(s){
+  if(s.pe === null) return {label:"Income/Priority Focus", cls:"purpleP", text:"Preferred stock is often valued more like an income security because dividends are central."};
+  const diff=(s.pe-s.benchmark)/s.benchmark;
+  if(diff < -0.15) return {label:"Below Benchmark P/E", cls:"greenP", text:"Could be undervalued, but always ask why the market price is low."};
+  if(diff > 0.25) return {label:"Above Benchmark P/E", cls:"redP", text:"Investors are paying a premium. Future growth must justify the price."};
+  return {label:"Near Benchmark P/E", cls:"yellow", text:"The stock is near its benchmark. Look at dividends, risk, and growth."};
+}
+function render(){
+  document.getElementById("day").textContent=game.day;
+  document.getElementById("cash").textContent=fmt(game.cash);
+  const tv=totalValue();
+  const gain=tv-totalCost();
+  document.getElementById("portfolio").textContent=fmt(tv);
+  const gainEl=document.getElementById("gain");
+  gainEl.textContent=`${gain>=0?"+":""}${fmt(gain)} (${((gain/totalCost())*100).toFixed(2)}%)`;
+  gainEl.className=gain>=0?"goodText":"badText";
+  document.getElementById("skillText").textContent=Math.round(game.skill)+"%";
+  document.getElementById("skillBar").style.width=Math.min(100,game.skill)+"%";
+
+  renderMarket();
+  renderSelected();
+  renderHoldings();
+  renderLog();
+  renderQuiz();
+}
+function renderMarket(){
+  const box=document.getElementById("market");
+  box.innerHTML=game.stocks.map(s=>{
+    const val=valuationSignal(s);
+    const changeCls=s.lastChange>=0?"goodText":"badText";
+    const path=sparkline(s.history);
+    return `<div class="stock ${game.selected===s.symbol?"selected":""}" onclick="selectStock('${s.symbol}')">
+      <div class="stockHead">
+        <div><div class="ticker">${s.symbol}</div><div class="company">${s.name}</div></div>
+        <div><div class="price">${fmt(s.price)}</div><div class="change ${changeCls}">${pct(s.lastChange)}</div></div>
+      </div>
+      <div class="meta">
+        <div><small>P/E</small><strong>${s.pe ?? "N/A"}</strong></div>
+        <div><small>Benchmark</small><strong>${s.benchmark ?? "N/A"}</strong></div>
+        <div><small>Dividend</small><strong>${fmt(s.dividend)}</strong></div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:7px;flex-wrap:wrap">
+        <span class="pill blue">${s.type}</span>
+        <span class="pill ${riskClass(s.risk)}">${s.risk}</span>
+        <span class="pill ${val.cls}">${val.label}</span>
+      </div>
+      <div class="chart"><svg viewBox="0 0 220 70" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="${s.history[s.history.length-1]>=s.history[0]?'#059669':'#dc2626'}" stroke-width="4" stroke-linecap="round"/></svg></div>
+    </div>`
+  }).join("");
+}
+function sparkline(arr){
+  const min=Math.min(...arr), max=Math.max(...arr);
+  const range=max-min || 1;
+  return arr.map((v,i)=>{
+    const x=(i/(Math.max(1,arr.length-1)))*220;
+    const y=60-((v-min)/range)*50;
+    return `${i===0?"M":"L"} ${x.toFixed(1)} ${y.toFixed(1)}`;
+  }).join(" ");
+}
+function riskClass(r){
+  if(r==="Conservative"||r==="Income-Focused") return "greenP";
+  if(r==="Moderate"||r==="Growth-Oriented") return "yellow";
+  return "redP";
+}
+function renderSelected(){
+  const s=stock(game.selected);
+  const val=valuationSignal(s);
+  const owned=game.holdings[s.symbol]?.shares || 0;
+  document.getElementById("selectedBox").innerHTML=`
+    <div class="stockHead">
+      <div><div class="ticker">${s.symbol}</div><div class="company">${s.name}</div></div>
+      <div><div class="price">${fmt(s.price)}</div><div class="${s.lastChange>=0?'goodText':'badText'}">${pct(s.lastChange)}</div></div>
+    </div>
+    <p class="sub">${s.description}</p>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px">
+      <span class="pill blue">${s.type}</span>
+      <span class="pill ${riskClass(s.risk)}">${s.risk}</span>
+      <span class="pill ${val.cls}">${val.label}</span>
+    </div>
+    <div class="meta">
+      <div><small>Owned</small><strong>${owned}</strong></div>
+      <div><small>P/E</small><strong>${s.pe ?? "N/A"}</strong></div>
+      <div><small>Dividend/share</small><strong>${fmt(s.dividend)}</strong></div>
+    </div>`;
+}
+function renderHoldings(){
+  const body=document.getElementById("holdings");
+  const entries=Object.entries(game.holdings).filter(([_,h])=>h.shares>0);
+  if(!entries.length){body.innerHTML=`<tr><td colspan="6">No holdings yet.</td></tr>`;return;}
+  body.innerHTML=entries.map(([sym,h])=>{
+    const s=stock(sym), value=h.shares*s.price, gain=value-h.cost;
+    return `<tr><td><strong>${sym}</strong><div class="company">${s.name}</div></td><td class="num">${h.shares}</td><td class="num">${fmt(h.cost/h.shares)}</td><td class="num">${fmt(s.price)}</td><td class="num">${fmt(value)}</td><td class="num ${gain>=0?'goodText':'badText'}">${gain>=0?"+":""}${fmt(gain)}</td></tr>`
+  }).join("");
+}
+function renderLog(){
+  const body=document.getElementById("log");
+  body.innerHTML=game.log.slice(0,12).map(item=>`<tr><td>${item}</td></tr>`).join("") || `<tr><td>No actions yet.</td></tr>`;
+}
+function selectStock(sym){game.selected=sym;render();}
+function trade(){
+  const s=stock(game.selected);
+  const shares=Math.max(1,Math.floor(Number(document.getElementById("shares").value)||1));
+  const action=document.getElementById("action").value;
+  const amount=shares*s.price;
+  if(action==="buy"){
+    if(amount>game.cash){addLog(`❌ Not enough cash to buy ${shares} shares of ${s.symbol}.`);render();return;}
+    game.cash-=amount;
+    const h=game.holdings[s.symbol] || {shares:0,cost:0};
+    h.shares+=shares; h.cost+=amount;
+    game.holdings[s.symbol]=h;
+    addLog(`✅ Bought ${shares} ${s.symbol} at ${fmt(s.price)}. Cost: ${fmt(amount)}.`);
+    skillUp(4);
+  } else {
+    const h=game.holdings[s.symbol];
+    if(!h || h.shares<shares){addLog(`❌ You do not own enough ${s.symbol} to sell ${shares} shares.`);render();return;}
+    const avg=h.cost/h.shares;
+    const removedCost=avg*shares;
+    h.shares-=shares; h.cost-=removedCost;
+    if(h.shares<=0) delete game.holdings[s.symbol];
+    game.cash+=amount;
+    addLog(`💰 Sold ${shares} ${s.symbol} at ${fmt(s.price)}. Realized ${amount-removedCost>=0?"+":""}${fmt(amount-removedCost)}.`);
+    skillUp(4);
+  }
+  render();
+}
+function nextDay(){
+  game.day++;
+  const ev=events[Math.floor(Math.random()*events.length)];
+  game.stocks.forEach(s=>{
+    const base=(s.growth/100)/20;
+    const random=(Math.random()*2-1)*s.volatility;
+    const eventEffect=ev.effects[s.symbol] || 0;
+    const change=base+random+eventEffect;
+    s.price=Math.max(1, s.price*(1+change));
+    s.lastChange=change;
+    s.history.push(s.price);
+    if(s.history.length>18) s.history.shift();
+    if(s.dividend>0 && game.day%5===0 && game.holdings[s.symbol]?.shares){
+      const div=s.dividend*game.holdings[s.symbol].shares;
+      game.cash+=div;
+      addLog(`🏦 Dividend received from ${s.symbol}: ${fmt(div)}.`);
+    }
+  });
+  document.getElementById("eventBox").innerHTML=`<h3>Market News — Day ${game.day}</h3><p>${ev.text}</p>`;
+  addLog(`📅 Day ${game.day}: ${ev.text}`);
+  skillUp(2);
+  render();
+}
+function autoPlay(){
+  if(game.auto){clearInterval(game.auto);game.auto=null;addLog("⏸️ Auto play paused.");render();return;}
+  addLog("▶️ Auto play started. Click Auto Play again to pause.");
+  game.auto=setInterval(nextDay,1400);
+  render();
+}
+function explainSelected(){
+  const s=stock(game.selected);
+  const val=valuationSignal(s);
+  let msg="";
+  if(s.pe===null){
+    msg=`<strong>${s.symbol} valuation lesson:</strong> This is preferred stock. Chapter 8 says preferred stock usually has dividend priority over common stock and often has no voting rights. Investors focus heavily on its dividend stream.`;
+  } else if(s.dividend>0 && s.growth<=3){
+    msg=`<strong>${s.symbol} valuation lesson:</strong> This stock pays dividends, so cash income matters. Chapter 8 says stock value can be understood as the present value of expected future dividends.`;
+  } else if(s.dividend===0){
+    msg=`<strong>${s.symbol} valuation lesson:</strong> This stock pays no dividend. Chapter 8 explains that firms with zero or low payouts can still have value if investors expect growth and future cash flows.`;
+  } else {
+    msg=`<strong>${s.symbol} valuation lesson:</strong> ${val.text} Chapter 8's benchmark multiples approach compares a stock's P/E to an industry or historical benchmark.`;
+  }
+  document.getElementById("lesson").innerHTML=msg;
+  skillUp(6);
+  render();
+}
+function addLog(msg){game.log.unshift(msg);}
+function skillUp(x){game.skill=Math.min(100,game.skill+x);}
+function renderQuiz(){
+  const q=quizzes[(game.day-1)%quizzes.length];
+  document.getElementById("quizQuestion").innerHTML=`
+    <h3>${q.q}</h3>
+    ${q.a.map((ans,i)=>`<button class="option" onclick="answerQuiz(this,${i},${q.correct})">${ans}</button>`).join("")}
+    <p id="quizFeedback" class="sub"></p>
+  `;
+}
+function answerQuiz(btn,i,correct){
+  const parent=btn.parentElement;
+  parent.querySelectorAll("button").forEach(b=>b.disabled=true);
+  const q=quizzes[(game.day-1)%quizzes.length];
+  if(i===correct){
+    btn.classList.add("correct");
+    document.getElementById("quizFeedback").textContent=q.why + " +10 valuation skill.";
+    skillUp(10); confetti();
+  }else{
+    btn.classList.add("wrong");
+    document.getElementById("quizFeedback").textContent="Not quite. Try the next challenge after the market advances.";
+  }
+  renderStatsOnly();
+}
+function renderStatsOnly(){
+  document.getElementById("skillText").textContent=Math.round(game.skill)+"%";
+  document.getElementById("skillBar").style.width=Math.min(100,game.skill)+"%";
+}
+function resetGame(){if(game.auto) clearInterval(game.auto); location.reload();}
+function confetti(){
+  const colors=["#2563eb","#22c55e","#f59e0b","#ec4899","#7c3aed"];
+  for(let i=0;i<36;i++){
+    const d=document.createElement("div"); d.className="confetti";
+    d.style.left=Math.random()*100+"vw"; d.style.background=colors[Math.floor(Math.random()*colors.length)];
+    d.style.animationDelay=Math.random()*.45+"s"; document.body.appendChild(d);
+    setTimeout(()=>d.remove(),2200);
+  }
+}
+addLog("🎮 Game started with $10,000 cash. Pick stocks and learn valuation as you play.");
+render();
+</script>
+</body>
+</html>
